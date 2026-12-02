@@ -153,20 +153,7 @@ td.gone{color:var(--muted)} td.zero{color:var(--ok);font-weight:600}
     <div class="row">
       <label class="check" for="bNight"><input id="bNight" type="checkbox"> Bonus nocny (obrona ×2)</label>
     </div>
-    <p class="hint">Bonus ataku to np. Arcymistrz (+10%) albo umiejętność plemienia (do +10%). Szczęście w grze losuje się od −15% do +15%; zostaw 0, żeby zobaczyć średni wynik.</p>
-  </section>
-
-  <section class="panel">
-    <h2>Siła broni rycerza <small>bonus dla jednostki, której broń dotyczy</small></h2>
-    <div class="row">
-      <label for="bW1a">Poz. 1: atak %<input id="bW1a" type="number" min="0" max="200" value="10"></label>
-      <label for="bW1d">Poz. 1: obrona %<input id="bW1d" type="number" min="0" max="200" value="10"></label>
-      <label for="bW2a">Poz. 2: atak %<input id="bW2a" type="number" min="0" max="200" value="20"></label>
-      <label for="bW2d">Poz. 2: obrona %<input id="bW2d" type="number" min="0" max="200" value="20"></label>
-      <label for="bW3a">Poz. 3: atak %<input id="bW3a" type="number" min="0" max="200" value="30"></label>
-      <label for="bW3d">Poz. 3: obrona %<input id="bW3d" type="number" min="0" max="200" value="30"></label>
-    </div>
-    <p class="hint">Broń wybierasz w tabeli wojsk, osobno dla obrony i każdego ataku. Działa tylko wtedy, gdy w tej armii jest rycerz. InnoGames nie podaje publicznie wartości procentowych, więc wpisane tu liczby to wartości przykładowe: sprawdź je u rycerza w grze i popraw, zapamiętam je.</p>
+    <p class="hint">Bonus ataku to suma bonusów, np. Arcymistrz (+10%) i mistrzostwo broni z plemienia (+2% za poziom, do +10%). Szczęście w grze losuje się od −15% do +15%; zostaw 0, żeby zobaczyć średni wynik.</p>
   </section>
 
   <section class="panel">
@@ -185,7 +172,7 @@ td.gone{color:var(--muted)} td.zero{color:var(--ok);font-weight:600}
     <div class="tablebox"><table id="bDefOut"></table></div>
     <details>
       <summary>Jak liczę walkę</summary>
-      <p class="hint" style="margin-top:10px">Siła ataku to suma ataku jednostek, rozbita na piechotę, kawalerię i łuczników. Obrona każdej jednostki liczy się w tych samych proporcjach (np. przy samej kawalerii liczy się tylko obrona przed kawalerią). Do obrony dochodzi podstawowa obrona muru, a całość mnoży się przez bonus muru (+5% za poziom), wiarę i noc. Silniejsza strona wygrywa, przegrany traci wszystko, a zwycięzca traci (słabsza / silniejsza)^1,5 swoich wojsk. Berserker bije z podwójną siłą, gdy obrona jest silniejsza od ataku. Broń rycerza mnoży atak (w ataku) albo obronę (w obronie) jednostki, której dotyczy, o procent z sekcji „Siła broni rycerza”, o ile rycerz jest w tej armii. Nie liczę jeszcze burzenia muru taranami ani specjalnej zdolności trebusza. To przybliżenie zasad TW2, nie oficjalny symulator; jeśli wynik w grze wyjdzie inny, wyślij mi raport, dopasuję wzór.</p>
+      <p class="hint" style="margin-top:10px">Liczę tak samo jak symulator tw2calc.com. Najpierw każdy trebusz obrońcy niszczy jeden taran. Potem tarany burzą mur, słabiej gdy obrońca ma więcej prowiantu niż reszta ataku. Walka toczy się już na zburzonym murze. Atak dzieli się na piechotę, kawalerię i łuczników, a każda grupa walczy z częścią obrony proporcjonalną do swojego prowiantu, w kilku rundach, aż jedna strona zginie. Zwycięska grupa traci (słabsza / silniejsza)^1,5 swoich wojsk. Modyfikator ataku to wiara × morale plus szczęście plus bonusy. Modyfikator obrony to wiara + 5% za poziom muru, razy 2 w nocy, a do tego dochodzi podstawowa obrona muru 20 × 1,25^poziom. Tarany, które przeżyją, burzą mur jeszcze raz po walce, a kolejny atak walczy już z niższym murem. Broń rycerza dodaje stały procent do ataku albo obrony swojej jednostki, o ile rycerz jest w tej armii. To nadal przybliżenie, a nie oficjalny symulator; jeśli wynik w grze wyjdzie inny, wyślij mi raport.</p>
     </details>
   </section>
   </div>
@@ -407,36 +394,41 @@ function fallback(){ $("copyMsg").textContent = "Nie udało się skopiować auto
 setInterval(renderPlan, 1000);
 
 // ================= kalkulator walki =================
-// [atak, obr. piechota, obr. kawaleria, obr. łucznicy, klasa ataku]
+// Wzory jak w symulatorze tw2calc.com.
+// [atak, obr. piechota, obr. kawaleria, obr. łucznicy, klasa ataku, prowiant]
 const STATS = {
-  spear:[10,25,45,10,"inf"], sword:[25,55,5,30,"inf"], axe:[45,10,5,10,"inf"], archer:[25,10,30,60,"arc"],
-  light_cavalry:[130,30,40,30,"cav"], mounted_archer:[150,40,30,50,"arc"], heavy_cavalry:[150,200,160,180,"cav"],
-  ram:[2,20,50,20,"inf"], catapult:[100,100,50,100,"inf"], knight:[150,250,400,150,"cav"],
-  snob:[30,100,50,100,"inf"], doppelsoldner:[100,100,50,100,"inf"], trebuchet:[30,200,250,200,"inf"],
+  spear:[10,25,45,10,"inf",1], sword:[25,55,5,30,"inf",1], axe:[45,10,5,10,"inf",1], archer:[25,10,30,60,"arc",1],
+  light_cavalry:[130,30,40,30,"cav",4], mounted_archer:[150,40,30,50,"arc",5], heavy_cavalry:[150,200,160,180,"cav",6],
+  ram:[2,20,50,20,"inf",5], catapult:[100,100,50,100,"inf",8], knight:[150,250,400,150,"cav",1],
+  snob:[30,100,50,100,"inf",100], doppelsoldner:[300,100,100,50,"inf",6], trebuchet:[30,200,250,200,"inf",10],
 };
 const UK = Object.keys(STATS);
+const CLS = ["inf","cav","arc"];
+// punkty wytrzymałości muru na poziom (do burzenia taranami)
+const WALL_HP = [0,3,3,4,4,4,5,5,6,6,7,8,9,9,10,11,13,14,15,17,18];
 const nf = n => Math.round(n).toLocaleString("pl-PL");
 let B = { def:{}, atks:[{name:"Atak 1", u:{}}] };
-const B_FIELDS = ["bWall","bFaithD","bFaithA","bMorale","bLuck","bBonus","bNight","bW1a","bW1d","bW2a","bW2d","bW3a","bW3d"];
+const B_FIELDS = ["bWall","bFaithD","bFaithA","bMorale","bLuck","bBonus","bNight"];
+// a: bonus ataku, d: bonus obrony (%) dla poziomów 1-3
 const WEAPONS = {
   "":{n:"brak broni"},
-  spear:{n:"Halabarda Guan Yu (pikinierzy)", u:"spear"},
-  sword:{n:"Długi miecz Paracelsusa (miecznicy)", u:"sword"},
-  axe:{n:"Topór bojowy Thorgarda (topornicy)", u:"axe"},
-  archer:{n:"Długi łuk Nimroda (łucznicy)", u:"archer"},
-  light_cavalry:{n:"Lanca Mieszka (lekka kawaleria)", u:"light_cavalry"},
-  mounted_archer:{n:"Łuk kompozytowy Nimroda (łucznicy konni)", u:"mounted_archer"},
-  heavy_cavalry:{n:"Sztandar Baptiste'a (ciężka kawaleria)", u:"heavy_cavalry"},
-  ram:{n:"Morgenstern Karola (tarany)", u:"ram"},
-  catapult:{n:"Ognisko Aletheii (katapulty)", u:"catapult"},
+  spear:{n:"Halabarda Guan Yu (pikinierzy)", u:"spear", a:[5,10,20], d:[10,20,30]},
+  sword:{n:"Długi miecz Paracelsusa (miecznicy)", u:"sword", a:[5,10,20], d:[10,20,30]},
+  axe:{n:"Topór bojowy Thorgarda (topornicy)", u:"axe", a:[10,20,30], d:[5,10,15]},
+  archer:{n:"Długi łuk Nimroda (łucznicy)", u:"archer", a:[5,10,20], d:[5,10,15]},
+  light_cavalry:{n:"Lanca Mieszka (lekka kawaleria)", u:"light_cavalry", a:[10,20,30], d:[5,10,15]},
+  mounted_archer:{n:"Łuk kompozytowy Nimroda (łucznicy konni)", u:"mounted_archer", a:[10,20,30], d:[5,10,15]},
+  heavy_cavalry:{n:"Sztandar Baptiste'a (ciężka kawaleria)", u:"heavy_cavalry", a:[10,20,30], d:[10,20,30]},
+  ram:{n:"Morgenstern Karola (tarany)", u:"ram", a:[25,50,75], d:[5,10,15]},
+  catapult:{n:"Ognisko Aletheii (katapulty)", u:"catapult", a:[25,50,75], d:[5,10,15]},
   snob:{n:"Berło Vasco (szlachcic, bez wpływu na walkę)", u:null},
 };
 // broń działa tylko z rycerzem w armii
 function weaponOf(army){
   const w = WEAPONS[army.w||""];
   if (!w || !w.u || !(army.u.knight > 0)) return null;
-  const l = army.l || 1, v = id => (parseFloat($(id).value) || 0)/100;
-  return {unit: w.u, atk: v(`bW${l}a`), def: v(`bW${l}d`)};
+  const l = Math.min(3, Math.max(1, army.l || 1));
+  return {unit: w.u, atk: w.a[l-1]/100, def: w.d[l-1]/100};
 }
 const weaponNote = army => (army.w && WEAPONS[army.w].u && !(army.u.knight > 0)) ? "broń nie działa, bo w tej armii nie ma rycerza" : "";
 const EXAMPLE = {
@@ -448,35 +440,66 @@ const EXAMPLE = {
 
 function mods(){
   const v = id => parseFloat($(id).value) || 0;
-  const wall = Math.max(0, Math.min(20, v("bWall")));
   return {
-    wall,
-    atk: (v("bFaithA")/100) * (v("bMorale")/100) * (1 + v("bLuck")/100) + v("bBonus")/100,
-    def: (v("bFaithD")/100) * (1 + 0.05*wall) * ($("bNight").checked ? 2 : 1),
-    base: wall > 0 ? 20 + 50*wall : 20,
+    wall: Math.round(Math.max(0, Math.min(20, v("bWall")))),
+    // modyfikator ataku w %: wiara × morale + szczęście + bonusy (sumowane, jak w grze)
+    atk: v("bFaithA") * v("bMorale") / 100 + v("bLuck") + v("bBonus"),
+    faithD: v("bFaithD"),
+    night: $("bNight").checked,
   };
 }
-function fight(att, def, m, wa, wd){
-  const strength = berserk => {
-    const cls = {inf:0, cav:0, arc:0};
-    UK.forEach(k => { const n = att[k]||0; if (!n) return; cls[STATS[k][4]] += n * STATS[k][0] * (k==="doppelsoldner" ? berserk : 1) * (wa && wa.unit===k ? 1+wa.atk : 1); });
-    const raw = cls.inf + cls.cav + cls.arc;
-    const A = raw * m.atk;
-    if (!raw) return {A:0, D:0};
-    const sh = {inf:cls.inf/raw, cav:cls.cav/raw, arc:cls.arc/raw};
-    let d = m.base;
-    UK.forEach(k => { const n = def[k]||0; if (n) d += n * (STATS[k][1]*sh.inf + STATS[k][2]*sh.cav + STATS[k][3]*sh.arc) * (wd && wd.unit===k ? 1+wd.def : 1); });
-    return {A, D: d * m.def};
-  };
-  let r = strength(1), berserk = false;
-  if ((att.doppelsoldner||0) > 0 && r.D > r.A) { r = strength(2); berserk = true; }
-  const {A, D} = r;
-  if (!A) return null;
+// nowy poziom muru po uderzeniu taranów; dm = współczynnik burzenia (0-1)
+function ramWall(rams, wall, atkPct, dm){
+  if (!wall) return 0;
+  const w = wall - dm * rams * (atkPct/100) / (WALL_HP[wall] * 2);
+  return Math.max(0, w < 10 ? Math.round(w) : Math.ceil(w));
+}
+const sumR = o => UK.reduce((s,k) => s + Math.round(o[k]||0), 0);
+function fight(att, def, m, wa, wd, wall){
+  const A = {}, D = {};
+  UK.forEach(k => { A[k] = Math.max(0, att[k]||0); D[k] = Math.max(0, def[k]||0); });
+  if (!UK.some(k => A[k] > 0)) return null;
+  // runda wstępna: każdy trebusz obrońcy niszczy jeden taran
+  A.ram = Math.max(0, A.ram - D.trebuchet);
+  // tarany burzą mur przed walką, słabiej gdy obrońca ma więcej prowiantu
+  const aFood = UK.reduce((s,k) => k === "ram" ? s : s + STATS[k][5]*A[k], 0);
+  const dFood = UK.reduce((s,k) => s + STATS[k][5]*D[k], wall ? Math.round(Math.pow(1.2515, wall-1)*20) : 0);
+  const dm = dFood > 0 ? Math.min(1, aFood/dFood) : 1;
+  const wallFight = ramWall(A.ram, wall, m.atk, dm);
+  const defPct = (m.faithD + 5*wallFight) * (m.night ? 2 : 1);
+  const wallDef = wallFight ? Math.round(Math.pow(1.25, wallFight) * 20) : 0;
+  const aB = k => wa && wa.unit === k ? 1 + wa.atk : 1, dB = k => wd && wd.unit === k ? 1 + wd.def : 1;
+  let first = null, rounds = 0;
+  do {
+    const atk = {inf:0, cav:0, arc:0}, food = {inf:0, cav:0, arc:0}, ds = {inf:0, cav:0, arc:0};
+    UK.forEach(k => {
+      const c = STATS[k][4];
+      atk[c] += STATS[k][0] * A[k] * aB(k);
+      food[c] += STATS[k][5] * A[k];
+      ds.inf += STATS[k][1] * D[k] * dB(k); ds.cav += STATS[k][2] * D[k] * dB(k); ds.arc += STATS[k][3] * D[k] * dB(k);
+    });
+    const fsum = CLS.reduce((s,c) => s + Math.round(food[c]), 0);
+    const Dc = {...D}, step = {A:0, D:0};
+    // każda grupa (piechota, kawaleria, łucznicy) walczy z częścią obrony proporcjonalną do swojego prowiantu
+    CLS.forEach(c => {
+      if (!atk[c]) return;
+      const share = food[c] / fsum;
+      const aa = atk[c] * m.atk / 100, dd = ds[c] * share * defPct / 100 + wallDef * share;
+      step.A += aa; step.D += dd;
+      const q = aa / dd;
+      if (q < 1) { const loss = Math.sqrt(q) * q * share; UK.forEach(k => D[k] -= Dc[k] * loss); UK.forEach(k => { if (STATS[k][4] === c) A[k] = 0; }); }
+      else { const loss = Math.sqrt(1/q) / q; UK.forEach(k => D[k] -= Dc[k] * share); UK.forEach(k => { if (STATS[k][4] === c) A[k] -= A[k] * loss; }); }
+    });
+    if (!first) first = step;
+  } while (sumR(A) >= 1 && sumR(D) >= 1 && ++rounds < 500);
+  const wallAfter = ramWall(A.ram, wallFight, m.atk, 1);
   const attLeft = {}, defLeft = {};
-  let win, ratio;
-  if (A > D) { win = true; ratio = Math.pow(D/A, 1.5); UK.forEach(k => { attLeft[k] = (att[k]||0) - Math.round((att[k]||0)*ratio); defLeft[k] = 0; }); }
-  else { win = false; ratio = Math.pow(A/D, 1.5); UK.forEach(k => { attLeft[k] = 0; defLeft[k] = (def[k]||0) - Math.round((def[k]||0)*ratio); }); }
-  return {A, D, win, ratio, attLeft, defLeft, berserk};
+  UK.forEach(k => { attLeft[k] = Math.max(0, Math.round(A[k])); defLeft[k] = Math.max(0, Math.round(D[k])); });
+  const sent = UK.reduce((s,k) => s + (att[k]||0), 0), defTot = UK.reduce((s,k) => s + (def[k]||0), 0);
+  const back = UK.reduce((s,k) => s + attLeft[k], 0), defBack = UK.reduce((s,k) => s + defLeft[k], 0);
+  const win = defBack === 0 && back > 0;
+  return {A: first.A, D: first.D, win, attLeft, defLeft, wallFight, wallAfter,
+    attLoss: sent ? (sent - back)/sent : 0, defLoss: defTot ? (defTot - defBack)/defTot : 1};
 }
 
 function renderBattleInput(){
@@ -491,22 +514,24 @@ function renderBattleInput(){
 }
 function simulate(){
   const m = mods();
-  let def = {...B.def};
-  const stages = [{label:"Przed atakami", def:{...def}}], cards = [];
+  let def = {...B.def}, wall = m.wall;
+  const stages = [{label:"Przed atakami", def:{...def}, wall}], cards = [];
   const defArmy = () => ({u: def, w: B.defW, l: B.defL});
   B.atks.forEach((a,i) => {
-    const r = fight(a.u, def, m, weaponOf(a), weaponOf(defArmy()));
+    const r = fight(a.u, def, m, weaponOf(a), weaponOf(defArmy()), wall);
     const title = esc(a.name || `Atak ${i+1}`);
     if (!r) { cards.push(`<div class="verdict"><h3>${title}<span class="pill past">pusty</span></h3><p class="hint">Brak wojsk w tym ataku.</p></div>`); return; }
     const sent = UK.reduce((s,k)=>s+(a.u[k]||0),0), back = UK.reduce((s,k)=>s+(r.attLeft[k]||0),0);
     const lost = UK.filter(k => a.u[k]).map(k => `<li>${UNITS[k].n}: ${nf(a.u[k])} → wraca ${nf(r.attLeft[k])}</li>`).join("");
+    const wallTxt = wall ? `Mur: ${wall}${r.wallFight !== wall ? ` → ${r.wallFight} przed walką` : ""}${r.wallAfter !== r.wallFight ? ` → ${r.wallAfter} po walce` : ""}` : "";
     cards.push(`<div class="verdict"><h3>${title}<span class="pill ${r.win?"win":"lose"}">${r.win?"wygrana":"przegrana"}</span></h3>
-      <div class="hint">Siła ataku <b class="mono">${nf(r.A)}</b>, obrona <b class="mono">${nf(r.D)}</b>${r.berserk?", berserkerzy ×2":""}</div>
+      <div class="hint">Siła ataku <b class="mono">${nf(r.A)}</b>, obrona <b class="mono">${nf(r.D)}</b></div>
+      ${wallTxt ? `<div class="hint">${wallTxt}</div>` : ""}
       ${weaponOf(a) ? `<div class="hint">Broń: ${WEAPONS[a.w].n.split(" (")[0]}, poz. ${a.l||1}</div>` : ""}${weaponNote(a) ? `<div class="hint" style="color:var(--warn)">${weaponNote(a)}</div>` : ""}
-      <div>${r.win ? `Twoje straty: <b>${Math.round(r.ratio*100)}%</b> (${nf(sent-back)} jedn.)` : `Obrońca traci <b>${Math.round(r.ratio*100)}%</b> wojsk, cały atak ginie`}</div>
+      <div>${r.win ? `Twoje straty: <b>${Math.round(r.attLoss*100)}%</b> (${nf(sent-back)} jedn.)` : `Obrońca traci <b>${Math.round(r.defLoss*100)}%</b> wojsk, cały atak ginie`}</div>
       <ul>${lost}</ul></div>`);
-    def = r.defLeft;
-    stages.push({label: `Po: ${title}`, def:{...def}});
+    def = r.defLeft; wall = r.wallAfter;
+    stages.push({label: `Po: ${title}`, def:{...def}, wall});
   });
   const dn = weaponNote({u:B.def, w:B.defW});
   if (dn) cards.unshift(`<div class="verdict"><h3>Obrona celu</h3><div class="hint" style="color:var(--warn)">${dn}</div></div>`);
@@ -517,6 +542,7 @@ function simulate(){
   $("bDefOut").innerHTML = `<thead><tr><th>Wojska w celu</th>${stages.map(st=>`<th>${st.label}</th>`).join("")}</tr></thead><tbody>` +
     (rows.length ? rows.map(k => `<tr><td>${UNITS[k].n}</td>${stages.map((st,j)=>{const n = st.def[k]||0; return `<td class="t ${j && !n ? "zero":""}">${nf(n)}</td>`;}).join("")}</tr>`).join("")
       + `<tr><td><b>Razem</b></td>${stages.map(st=>`<td class="t"><b>${nf(UK.reduce((s,k)=>s+(st.def[k]||0),0))}</b></td>`).join("")}</tr>`
+      + `<tr><td>Mur</td>${stages.map(st=>`<td class="t">${st.wall}</td>`).join("")}</tr>`
       : `<tr><td class="hint">Wpisz wojska w celu.</td></tr>`) + "</tbody>";
   saveB();
 }
